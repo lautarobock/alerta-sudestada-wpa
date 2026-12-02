@@ -429,6 +429,7 @@ export default function Dashboard({
                         tideReadingsMinMax={tideReadingsMinMax}
                         loading={loading}
                         previousHeight={previousHeightRef.current}
+                        thresholds={thresholds}
                     />
                     
                     <section

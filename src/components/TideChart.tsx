@@ -3,10 +3,19 @@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import type { TideDataPoint } from '@/app/actions/riverHeight';
 import type { ForecastData, ForecastType } from '@/types/forecast';
+import { getStatusFromHeight, type AlertThresholds } from '@/lib/thresholds';
+
+const STATUS_FILL = {
+    normal: '#22c55e',
+    warning: '#eab308',
+    alert: '#f97316',
+    critical: '#ef4444',
+} as const;
 
 interface TideChartProps {
     data: TideDataPoint[];
     forecast?: ForecastData | null;
+    thresholds: AlertThresholds;
     embedded?: boolean;
 }
 
@@ -19,7 +28,8 @@ interface ChartDataPoint {
     forecastMode?: ForecastType;
 }
 
-export default function TideChart({ data, forecast, embedded = false }: TideChartProps) {
+export default function TideChart({ data, forecast, thresholds, embedded = false }: TideChartProps) {
+    const forecastFill = (value: number) => STATUS_FILL[getStatusFromHeight(value, thresholds)];
     // Format data for Recharts
     const chartData: ChartDataPoint[] = data.map((point) => ({
         time: point.moment.toLocaleString("es-AR", {
@@ -155,7 +165,7 @@ export default function TideChart({ data, forecast, embedded = false }: TideChar
                                 items.push({
                                     name: `Pronóstico (${modeLabel})`,
                                     value: `${data.forecast.toFixed(2)} m`,
-                                    color: data.forecastMode === 'high' ? '#f59e0b' : '#8b5cf6'
+                                    color: forecastFill(data.forecast)
                                 });
                             }
                             
@@ -208,20 +218,32 @@ export default function TideChart({ data, forecast, embedded = false }: TideChar
                             connectNulls={false}
                             dot={(props: any) => {
                                 const { cx, cy, payload } = props;
-                                if (!payload?.forecast) return null;
-                                const isHigh = payload.forecastMode === 'high';
+                                if (cx == null || cy == null || payload?.forecast == null) return null;
                                 return (
                                     <circle 
                                         cx={cx} 
                                         cy={cy} 
                                         r={6} 
-                                        fill={isHigh ? "#f59e0b" : "#8b5cf6"} 
+                                        fill={forecastFill(payload.forecast)} 
                                         stroke="#fff" 
                                         strokeWidth={2}
                                     />
                                 );
                             }}
-                            activeDot={{ r: 8 }}
+                            activeDot={(props: any) => {
+                                const { cx, cy, payload } = props;
+                                if (cx == null || cy == null || payload?.forecast == null) return null;
+                                return (
+                                    <circle
+                                        cx={cx}
+                                        cy={cy}
+                                        r={8}
+                                        fill={forecastFill(payload.forecast)}
+                                        stroke="#fff"
+                                        strokeWidth={2}
+                                    />
+                                );
+                            }}
                         />
                     )}
                 </LineChart>

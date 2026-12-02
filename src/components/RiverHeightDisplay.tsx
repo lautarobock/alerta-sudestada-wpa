@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { ForecastType, type ForecastData } from "@/types/forecast";
 import { type RiverHeightData, type HistoricalTideData, type TideReadingsMinMax } from "@/app/actions/riverHeight";
+import { getStatusFromHeight, type AlertThresholds } from "@/lib/thresholds";
 import TideChart from "@/components/TideChart";
 import HistoricalMinMaxBox from "@/components/HistoricalMinMaxBox";
 import { OverlayIconButton, OverlayModal } from "@/components/OverlayModal";
@@ -55,6 +56,7 @@ interface RiverHeightDisplayProps {
     tideReadingsMinMax?: TideReadingsMinMax | null;
     loading: boolean;
     previousHeight: number | null;
+    thresholds: AlertThresholds;
 }
 
 export default function RiverHeightDisplay({ 
@@ -63,7 +65,8 @@ export default function RiverHeightDisplay({
     historicalData,
     tideReadingsMinMax,
     loading,
-    previousHeight
+    previousHeight,
+    thresholds,
 }: RiverHeightDisplayProps) {
     const [formattedReadingTimestamp, setFormattedReadingTimestamp] = useState<string>("");
     const [timeSinceReading, setTimeSinceReading] = useState<number>(0);
@@ -279,35 +282,30 @@ export default function RiverHeightDisplay({
                         <div className="space-y-3">
                             {sortedForecasts.map((forecastItem, index) => {
                                 const isHigh = forecastItem.mode === ForecastType.HIGH;
-                                const bgColor = isHigh ? "bg-blue-50" : "bg-cyan-50";
-                                const borderColor = isHigh ? "border-blue-200" : "border-cyan-200";
-                                const textColor = isHigh ? "text-blue-800" : "text-cyan-800";
-                                const valueColor = isHigh ? "text-blue-900" : "text-cyan-900";
-                                const unitColor = isHigh ? "text-blue-700" : "text-cyan-700";
-                                const dateColor = isHigh ? "text-blue-600" : "text-cyan-600";
+                                const level = STATUS_CONFIG[getStatusFromHeight(forecastItem.value, thresholds)];
                                 const icon = isHigh ? "📈" : "📉";
                                 const label = isHigh ? "Pleamar" : "Bajamar";
                                 
                                 return (
                                     <div 
                                         key={index}
-                                        className={`p-4 ${bgColor} rounded-lg border ${borderColor}`}
+                                        className={`p-4 ${level.bgColor} rounded-lg border-2 ${level.borderColor}`}
                                     >
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
                                                 <span className="text-2xl">{icon}</span>
                                                 <div>
-                                                    <h3 className={`font-semibold ${textColor}`}>{label}</h3>
-                                                    <p className={`text-sm ${dateColor} mt-1`}>
+                                                    <h3 className={`font-semibold ${level.textColor}`}>{label}</h3>
+                                                    <p className={`text-sm ${level.textColor} mt-1 opacity-80`}>
                                                         {formatFullDate(new Date(forecastItem.date))}
                                                     </p>
                                                 </div>
                                             </div>
                                             <div className="flex items-baseline gap-2">
-                                                <span className={`text-2xl font-bold ${valueColor}`}>
+                                                <span className={`text-2xl font-bold ${level.textColor}`}>
                                                     {forecastItem.value.toFixed(2)}
                                                 </span>
-                                                <span className={`text-lg ${unitColor}`}>m</span>
+                                                <span className={`text-lg ${level.textColor}`}>m</span>
                                             </div>
                                         </div>
                                     </div>
@@ -324,7 +322,7 @@ export default function RiverHeightDisplay({
                     wide
                     onClose={closeOverlay}
                 >
-                    <TideChart data={historicalData.data} forecast={forecast} embedded />
+                    <TideChart data={historicalData.data} forecast={forecast} thresholds={thresholds} embedded />
                 </OverlayModal>
             )}
 
