@@ -209,7 +209,7 @@ export default function RiverHeightDisplay({
                 {/* Height Display */}
                 <div className="mt-6">
                     <div className="flex items-baseline gap-2">
-                        <span className="text-6xl font-bold text-gray-900">{data.height}</span>
+                        <span className="text-6xl font-bold text-gray-900">{data.height.toFixed(2)}</span>
                         <span className="text-2xl text-gray-600">{data.unit}</span>
                         {previousHeight !== null && (
                             <span className="text-2xl" aria-label="Cambio en el nivel del río">
