@@ -6,6 +6,12 @@ import { trackEvent } from '@/utils/analytics';
 import type { FloodState } from '@/types/floodReport';
 import { OverlayIconButton } from '@/components/OverlayModal';
 import type { AlertStatus } from '@/lib/thresholds';
+import { useAuth } from '@/hooks/useAuth';
+
+function accountDisplayName(user: { firstName?: string; lastName?: string } | null): string {
+  if (!user) return '';
+  return [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+}
 
 interface FloodReportFormProps {
   variant?: 'button' | 'icon' | 'banner';
@@ -34,6 +40,8 @@ export const FLOOD_STATES: { value: FloodState; label: string; description: stri
 ];
 
 export default function FloodReportForm({ variant = 'button', status = 'normal' }: FloodReportFormProps) {
+  const { user } = useAuth();
+  const accountName = accountDisplayName(user);
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -53,6 +61,12 @@ export default function FloodReportForm({ variant = 'button', status = 'normal' 
       getCurrentLocation();
     }
   }, [isOpen]);
+
+  // Prefill the name with the signed-in account when the field is still empty.
+  useEffect(() => {
+    if (!isOpen || !accountName) return;
+    setReporterName((current) => (current.trim() ? current : accountName));
+  }, [isOpen, accountName]);
 
   // Set current timestamp when opening
   useEffect(() => {
@@ -124,7 +138,7 @@ export default function FloodReportForm({ variant = 'button', status = 'normal' 
         // Reset form
         setState('no-water');
         setEstimatedLevelCm('');
-        setReporterName('');
+        setReporterName(accountName);
         setReporterEmail('');
         // Close modal after 2 seconds
         setTimeout(() => {

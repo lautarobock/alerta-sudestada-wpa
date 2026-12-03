@@ -522,8 +522,15 @@ export default function AdminPage() {
                           {FLOOD_STATE_LABEL[row.state] ?? row.state}
                         </td>
                         <td className="py-2 pr-3 text-gray-800">
-                          {row.reporterName || row.reporterEmail || (
-                            <span className="text-gray-400">Anónimo</span>
+                          <div>
+                            {row.reporterName || row.reporterEmail || (
+                              <span className="text-gray-400">Anónimo</span>
+                            )}
+                          </div>
+                          {row.userId && (
+                            <div className="text-xs text-gray-500 font-mono" title="Cuenta que envió el reporte">
+                              {row.userId}
+                            </div>
                           )}
                         </td>
                         <td className="py-2 pr-3 text-gray-600 whitespace-nowrap">

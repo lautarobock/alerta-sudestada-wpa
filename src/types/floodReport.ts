@@ -11,6 +11,8 @@ export interface FloodReport {
   estimatedLevelCm?: number;
   reporterName?: string;
   reporterEmail?: string;
+  /** Id de la cuenta que envió el reporte, si estaba autenticada. */
+  userId?: string;
   tideHeight?: number; // Tide height (in meters) nearest to the reported timestamp
   tideHeightTimestamp?: Date; // Timestamp of the tide reading
   createdAt: Date;

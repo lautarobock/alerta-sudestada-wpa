@@ -3,6 +3,8 @@
 import clientPromise from '@/lib/mongodb';
 import type { FloodReport, FloodReportInput, FloodReportMapPoint, FloodState } from '@/types/floodReport';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
+import { getSessionFromCookies } from '@/lib/auth/session';
+import { findUserById } from '@/lib/auth/users';
 
 /**
  * Find the tide reading nearest in time to the given timestamp
@@ -110,11 +112,14 @@ export async function submitFloodReport(input: FloodReportInput): Promise<{ succ
     // Find the nearest tide reading to the reported timestamp
     const nearestTide = await getNearestTideReading(reportTimestamp);
 
+    const session = await getSessionFromCookies();
+    const user = session ? await findUserById(session.userId) : null;
+
     const client = await clientPromise;
     const db = client.db('alerta-sudestada');
     const collection = db.collection('floodReports');
 
-    // Insert the flood report
+    // Insert the flood report. userId comes from the session, not the client.
     await collection.insertOne({
       location: {
         latitude: input.location.latitude,
@@ -123,8 +128,9 @@ export async function submitFloodReport(input: FloodReportInput): Promise<{ succ
       timestamp: reportTimestamp,
       state: input.state,
       estimatedLevelCm: input.estimatedLevelCm ?? null,
-      reporterName: input.reporterName || null,
+      reporterName: input.reporterName?.trim() || null,
       reporterEmail: input.reporterEmail || null,
+      userId: user ? user._id : null,
       tideHeight: nearestTide?.height ?? null,
       tideHeightTimestamp: nearestTide?.timestamp ?? null,
       createdAt: new Date(),
@@ -210,6 +216,7 @@ export async function getFloodReports(limit: number = 50): Promise<FloodReport[]
       estimatedLevelCm: doc.estimatedLevelCm ?? undefined,
       reporterName: doc.reporterName ?? undefined,
       reporterEmail: doc.reporterEmail ?? undefined,
+      userId: doc.userId ? doc.userId.toString() : undefined,
       tideHeight: doc.tideHeight ?? undefined,
       tideHeightTimestamp: doc.tideHeightTimestamp 
         ? (doc.tideHeightTimestamp instanceof Date ? doc.tideHeightTimestamp : new Date(doc.tideHeightTimestamp))
